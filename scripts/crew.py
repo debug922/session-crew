@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I drops it
 
 import configcmd  # noqa: E402
+import doctor  # noqa: E402
 import door  # noqa: E402
 import guard  # noqa: E402
 import handoff  # noqa: E402
@@ -47,6 +48,7 @@ def parser():
     # the process ancestry alone, so a flag cannot make a session someone else.
     where = argparse.ArgumentParser(add_help=False)
     where.add_argument("--cwd")
+    sub.add_parser("doctor", parents=[where])
     sub.add_parser("push").add_argument("repo")
     tg = sub.add_parser("tag")
     tg.add_argument("repo")
@@ -87,6 +89,8 @@ def main(argv):
         return door.run_command(args.cmd, args.repo, getattr(args, "version", None))
     if args.cmd == "config":
         return run_config(args)
+    if args.cmd == "doctor":
+        return doctor.run(args.cwd)
     ident = registry.from_command_line(args.name, args.session_id, args.cwd)
     if args.cmd == "handoff":
         return handoff.run_save(ident) if args.action == "save" else handoff.run_status(ident)

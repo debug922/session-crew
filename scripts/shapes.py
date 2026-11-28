@@ -26,7 +26,7 @@ ALLOWED = ("The allowed shapes, each alone on its line, by the plugin's own path
            "(python3 -I \"<plugin>/scripts/crew.py\" ...): push <repo>; tag <repo> vX.Y.Z; "
            "config show|discover [--cwd DIR]; config apply DRAFT [--cwd DIR]; "
            "handoff save|status; migrate [name]; recover [target]; size [path] (those four with "
-           "--name, --session-id, --cwd); hook size|rename|start. No env prefix, no bash -c, "
+           "--name, --session-id, --cwd); doctor [--cwd DIR]; hook size|rename|start. No env prefix, no bash -c, "
            "no $(...), no extra words.")
 
 
@@ -80,6 +80,8 @@ def _sub(sub, args, heredoc):
         return Shape("apply") if _apply_ok(args[1:]) else None
     if sub == "handoff" and args[:1] in (["save"], ["status"]):
         return Shape("safe") if _flags_ok(args[1:]) else None
+    if sub == "doctor":
+        return Shape("safe") if args == [] or (args[0] == "--cwd" and _flags_ok(args)) else None
     if sub in ("migrate", "recover", "size"):
         return Shape("safe") if _with_one_positional(args) else None
     if sub == "hook":

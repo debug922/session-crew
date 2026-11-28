@@ -20,10 +20,16 @@ class Shapes(GuardCase):
                      "handoff save --session-id s1 <<'H'\nbody\nH", "migrate", "migrate alpha",
                      "migrate --name alpha --cwd /d", "migrate alpha --cwd /d", "recover", "recover alpha",
                      "size", "size /tmp/t.jsonl", "hook size", "hook start", "hook rename",
-                     "config show", "config discover", "config show --cwd /d", "push lib"]:
+                     "config show", "config discover", "config show --cwd /d", "push lib",
+                     "doctor", "doctor --cwd /d"]:
             self.assertIsNone(self.bash(self.crew(rest)), rest)
         self.assertIsNone(self.bash("python3 -I '%s' migrate" % guard.CREW))
         self.assertIsNone(self.bash("python3 -I %s migrate\n" % guard.CREW))
+
+    def test_doctor_takes_nothing_but_a_folder(self):
+        for rest in ("doctor x", "doctor --name a", "doctor --cwd", "doctor --cwd /d extra",
+                     "doctor $HOME", "doctor <<'H'\nbody\nH"):
+            self.assertIsNotNone(self.bash(self.crew(rest)), rest)
 
     def test_apply_asks(self):
         self.assertEqual(self.bash(self.crew("config apply d.json")), "ask")

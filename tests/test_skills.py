@@ -24,7 +24,7 @@ class Skills(unittest.TestCase):
             self.assertTrue(fields["description"], name)
 
     def test_the_commands_the_user_starts_are_not_the_models_to_start(self):
-        for name in ("push", "release", "migrate"):
+        for name in ("push", "release", "migrate", "doctor"):
             self.assertEqual(frontmatter(name)[0]["disable-model-invocation"], "true", name)
         self.assertNotIn("disable-model-invocation", frontmatter("setup")[0])
 
