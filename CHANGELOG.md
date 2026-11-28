@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.3.0 (2026-11-28)
+
+Windows and the Claude desktop app, both experimental: built and tested on macOS with the Windows
+branches patched in, not yet tried by a person on either (README, Requirements; design facts 10 to 12).
+
+- Windows: a process backend over kernel32 (`winproc.py`). `os.kill(pid, 0)` is no probe there (it
+  sends Ctrl+C or kills) and there is no `ps`, so neither is ever called on Windows. The registry's
+  start token is `procStartFt` there, matched as the process's creation FILETIME (or the same instant
+  in Unix nanoseconds); anything else is no match, so the door and the rename hook fail closed.
+- Windows: the rename hook never signals a session (SIGTERM is TerminateProcess there); it says the
+  old session is still open and leaves the name.
+- UTF-8 everywhere: the hooks' input and output, and every child process's output (git, checks, the
+  night's status command), whatever the locale. `python3 -I` ignores PYTHONUTF8, and on Windows a
+  cp1252 reading of git's output would have hidden a forbidden character from `commit_rules`.
+- The guard compares paths by Windows rules on Windows: Git Bash's `/c/...`, either separator, any
+  case. POSIX unchanged.
+- The desktop app (`entrypoint` `claude-desktop`): the messages say to start a new session in the
+  same folder and type `/migrate <name>`, since `/clear` is not documented there.
+- A session in `<root>/.claude/worktrees/<name>` (the desktop app's Worktree option, the CLI's
+  `--worktree`) shares the root's handovers and `project.json`; the rename hook finds a holder of
+  the name in any worktree of the project. Transcripts keep Claude Code's own folder.
+- `/doctor` (`crew.py doctor`): a read-only report of the platform, Python, the session found in the
+  registry and whether its start token matched, and the project's folders, for a tester to paste
+  into an issue. The guard allows it as a safe shape.
+- Install: VS Code, the desktop app, and the one-command forms (in a prompt and in a shell).
+- CI: a Windows job runs the process backend's tests on a real Windows runner.
+
 ## v0.2.0 (2026-11-11)
 
 - `/setup`: the project's configuration made and changed in chat, in rounds of options
