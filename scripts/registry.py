@@ -168,8 +168,9 @@ def holders(name, cwd, own_session_id=None, own_pid=None):
 
 
 class Identity:
-    def __init__(self, name=None, session_id=None, cwd=None, pid=None):
+    def __init__(self, name=None, session_id=None, cwd=None, pid=None, entrypoint=None):
         self.name, self.session_id, self.cwd, self.pid = name, session_id, cwd, pid
+        self.entrypoint = entrypoint
 
     @property
     def sid8(self):
@@ -187,7 +188,8 @@ def from_event(event):
     entry = find_by_session_id(sid) if sid else None
     entry = entry or {}
     return Identity(entry.get("name") or None, sid or entry.get("sessionId"),
-                    event.get("cwd") or entry.get("cwd") or os.getcwd(), entry.get("pid"))
+                    event.get("cwd") or entry.get("cwd") or os.getcwd(), entry.get("pid"),
+                    entry.get("entrypoint"))
 
 
 def from_command_line(name=None, session_id=None, cwd=None):
@@ -195,4 +197,5 @@ def from_command_line(name=None, session_id=None, cwd=None):
     entry = entry or {}
     return Identity(name or entry.get("name") or None,
                     session_id or entry.get("sessionId"),
-                    cwd or entry.get("cwd") or os.getcwd(), entry.get("pid"))
+                    cwd or entry.get("cwd") or os.getcwd(), entry.get("pid"),
+                    entry.get("entrypoint"))

@@ -51,17 +51,20 @@ def bad_mode(cfg, mode):
     return None if mode in modes else mode
 
 
-def decide(cfg, mb, prompt, has_pending, mode=None):
-    """(context for the session, message for the maintainer); either may be None."""
+def decide(cfg, mb, prompt, has_pending, mode=None, ident=None):
+    """(context for the session, message for the maintainer); either may be None. `ident` says
+    where the session runs: the desktop app has no /clear to count on (see messages)."""
     lang, un = cfg["lang"], cfg.get("unattended")
     n = "%.0f" % mb
-    pending_line = messages.user(lang, "pending") if has_pending else None
+    who = {"desktop": messages.is_desktop(ident and ident.entrypoint),
+           "name": ident.handoff_name if ident else ""}
+    pending_line = messages.user(lang, "pending", **who) if has_pending else None
     # S2 and N3 first: the status command runs in parallel and may already report the night.
     if starts_night(cfg, prompt):
         ctxs, msgs = [], []
         if mb >= cfg["warn_mb"]:
-            ctxs.append(messages.ctx("night", mb=n))
-            msgs.append(messages.user(lang, "night", mb=n))
+            ctxs.append(messages.ctx("night", mb=n, **who))
+            msgs.append(messages.user(lang, "night", mb=n, **who))
         wrong = bad_mode(cfg, mode)
         if wrong:
             ctxs.append(messages.ctx("mode", mode=wrong))
@@ -72,9 +75,9 @@ def decide(cfg, mb, prompt, has_pending, mode=None):
         if mb >= un.get("ceiling_mb", 1000):
             return messages.ctx("ceiling", mb=n), None
         return None, None
-    warn = messages.ctx("pending" if has_pending else "warn", mb=n)
+    warn = messages.ctx("pending" if has_pending else "warn", mb=n, **who)
     if mb >= cfg["tell_user_mb"]:
-        lines = [messages.user(lang, "big", mb=n), pending_line]
+        lines = [messages.user(lang, "big", mb=n, **who), pending_line]
         return warn, "\n".join(x for x in lines if x)
     if mb >= cfg["warn_mb"]:
         return warn, pending_line
@@ -97,7 +100,7 @@ def hook(event):
     mb = size_mb(event.get("transcript_path"))
     has_pending = handoff.latest_pending(ident.cwd, ident.handoff_name) is not None
     context, message = decide(cfg, mb, event.get("prompt", ""), has_pending,
-                              event.get("permission_mode"))
+                              event.get("permission_mode"), ident)
     emit("UserPromptSubmit", context, message)
     return 0
 
@@ -111,7 +114,7 @@ def run_command(ident, path):
     cfg = config.load_project(ident.cwd)
     mb = size_mb(path)
     has_pending = handoff.latest_pending(ident.cwd, ident.handoff_name) is not None
-    context, message = decide(cfg, mb, "", has_pending)
+    context, message = decide(cfg, mb, "", has_pending, ident=ident)
     print("%s: %.1f MB" % (path, mb))
     print("to the session: " + (context or "nothing"))
     print("to the maintainer: " + (message or "nothing"))

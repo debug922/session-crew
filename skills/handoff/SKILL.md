@@ -30,4 +30,6 @@ Write the handover of this session, then tell the maintainer how to resume it.
    ```
 
    The script refuses a body with a missing section and prints the path of the file it wrote.
-4. Tell the maintainer, in his language: type `/clear` and then `/migrate`.
+4. Tell the maintainer, in his language: type `/clear` and then `/migrate`. In the Claude desktop
+   app (the Code tab) say instead: start a new session in the same folder and type `/migrate <name>`,
+   with the name the handoff was filed under.
