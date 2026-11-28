@@ -21,6 +21,14 @@ HOOKS = {"size": size.hook, "rename": rename.hook, "start": migrate.hook_start}
 GUARDS = {"guard-bash": guard.run_bash, "guard-files": guard.run_files}
 
 
+def utf8_streams():
+    """Read and write UTF-8 whatever the locale says: on Windows `python3 -I` ignores PYTHONUTF8
+    and the default is cp1252, which would garble the hook's JSON and the Italian messages."""
+    for stream, errors in ((sys.stdin, "strict"), (sys.stdout, "replace"), (sys.stderr, "replace")):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors=errors)
+
+
 def parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--name")
@@ -90,4 +98,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    utf8_streams()
     sys.exit(main(sys.argv[1:]))

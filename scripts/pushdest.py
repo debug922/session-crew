@@ -10,7 +10,7 @@ VALUE_FLAGS = {"-o", "--push-option", "--receive-pack", "--exec"}
 def config(top, *args):
     """`git config` lines of the repository at top; None when the key is unset."""
     out = subprocess.run(["git", "-C", top, "config", *args], capture_output=True, text=True,
-                         timeout=5)
+                         encoding="utf-8", errors="replace", timeout=5)
     return out.stdout.split("\n")[:-1] if out.returncode == 0 else None
 
 
@@ -34,7 +34,8 @@ def target(args):
 
 def default_remote(top):
     branch = subprocess.run(["git", "-C", top, "symbolic-ref", "--short", "-q", "HEAD"],
-                            capture_output=True, text=True, timeout=5).stdout.strip()
+                            capture_output=True, text=True, encoding="utf-8", errors="replace",
+                            timeout=5).stdout.strip()
     for key in (["branch.%s.pushRemote" % branch] if branch else []) + ["remote.pushDefault"] + (
             ["branch.%s.remote" % branch] if branch else []):
         found = config(top, "--get", key)

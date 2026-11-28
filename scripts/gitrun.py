@@ -7,7 +7,8 @@ class Refused(Exception):
 
 
 def git(repo_dir, *args, check=True):
-    out = subprocess.run(["git", "-C", repo_dir, *args], capture_output=True, text=True)
+    out = subprocess.run(["git", "-C", repo_dir, *args], capture_output=True,
+                         text=True, encoding="utf-8", errors="replace")
     if check and out.returncode != 0:
         raise Refused("git %s: %s" % (" ".join(args), (out.stderr or out.stdout).strip()))
     return out.stdout.strip()

@@ -24,7 +24,8 @@ def unattended_active(cfg):
     if not isinstance(un, dict) or not un.get("status_command"):
         return False
     try:
-        out = subprocess.run(un["status_command"], capture_output=True, text=True, timeout=3)
+        out = subprocess.run(un["status_command"], capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=3)
         return out.returncode == 0 and re.search(un.get("active_pattern", "^$"), out.stdout,
                                                   re.MULTILINE) is not None
     except (OSError, subprocess.SubprocessError, re.error, TypeError):

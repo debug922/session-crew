@@ -9,7 +9,8 @@ from gitrun import Refused, git
 
 
 def run(cmd, cwd, env):
-    out = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
+    out = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True,
+                         text=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
         tail = (out.stdout + out.stderr).strip().splitlines()[-30:]
         raise Refused("%s failed in %s:\n%s" % (" ".join(cmd), cwd, "\n".join(tail)))

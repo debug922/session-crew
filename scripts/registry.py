@@ -38,7 +38,8 @@ def pid_alive(pid):
     # A zombie still answers signal 0 but is gone for our purposes.
     try:
         stat = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True,
-                              text=True, timeout=3).stdout.strip()
+                              text=True, encoding="utf-8", errors="replace",
+                              timeout=3).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return True
     return not stat.startswith("Z")
@@ -57,7 +58,8 @@ def find_by_session_id(session_id):
 def parent_pid(pid):
     try:
         out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)], capture_output=True,
-                             text=True, timeout=3).stdout.strip()
+                             text=True, encoding="utf-8", errors="replace",
+                             timeout=3).stdout.strip()
         return int(out)
     except (OSError, ValueError, subprocess.SubprocessError):
         return 0
@@ -83,7 +85,8 @@ def proc_start(pid):
     """The process start time in UTC, whitespace-normalised (`ps -o lstart=`), or None."""
     try:
         out = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True,
-                             text=True, timeout=3, env=dict(os.environ, TZ="UTC")).stdout
+                             text=True, encoding="utf-8", errors="replace", timeout=3,
+                             env=dict(os.environ, TZ="UTC")).stdout
     except (OSError, subprocess.SubprocessError):
         return None
     return " ".join(out.split()) or None
