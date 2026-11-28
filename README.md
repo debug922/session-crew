@@ -17,12 +17,24 @@ The design and the facts it rests on: [docs/design.md](docs/design.md).
 
 ## Install
 
+In the Claude Code terminal:
+
 ```
 /plugin marketplace add debug922/session-crew
 /plugin install session-crew@session-crew
 ```
 
 From a local clone: `/plugin marketplace add ./session-crew`, then the same `/plugin install`.
+
+**VS Code.** Type `/plugins`, open the Marketplaces tab, add `debug922/session-crew`, then Install.
+
+**The Claude desktop app** (Code tab). Click `+` next to the prompt, choose Plugins, and install
+session-crew once the marketplace `debug922/session-crew` is added there.
+
+**In one command.** From Claude Code 2.1.275, `/plugin install session-crew --marketplace
+debug922/session-crew` in a prompt; from 2.1.292, `claude plugin install session-crew --marketplace
+debug922/session-crew` in a shell, which a session can run when you ask it to in a prompt.
+
 If another size hook is already in your `settings.json` under `UserPromptSubmit`, remove it: both
 would run.
 
@@ -34,6 +46,7 @@ would run.
 | `/migrate` | reads the pending handover, says who the session is and what comes next, and marks the handover used; with no handover, recovers from the old transcript | after `/clear`, in the same tab |
 | `/migrate <name>` | the same, and gives this session the old one's name first (see [the rename hook](#the-rename-hook)) | in a new tab of the same folder |
 | `/setup` | makes or changes the project's configuration in chat, with options to choose from, and writes it only on your yes | once per project, and when the workflow changes |
+| `/doctor` | prints what session-crew sees on this machine (platform, Python, the session registry, the project folders), read-only, to paste into an issue | when something does not work, or on a platform nobody has tried |
 | `/push <repo>` | pushes a linked repository's main through the door, after its checks (see [the git flow](#the-git-flow)) | when what is committed is ready |
 | `/release <repo> vX.Y.Z` | the same, and tags the release | when the version is written and committed |
 
@@ -183,6 +196,9 @@ in this folder, and this session is not already called that. Then:
 - If an older session holds the name in the same folder and is idle, it sends it SIGTERM, but only
   after checking the process start time recorded in its registry file against the live process (a
   reused pid is never signalled). Once the process is gone the new session takes the name.
+- On Windows it never signals anything (there SIGTERM would kill the session before it writes its
+  title and state): it tells you the old session is still open, you close its tab yourself, then
+  type `/migrate <name>` again.
 - It never signals a session that is busy, waiting, unverifiable, or that does not stop: it tells
   the session why and leaves the name where it is.
 
@@ -197,8 +213,21 @@ pass `--name` and `--cwd` and an explicit path: `python3 -I /path/to/scripts/cre
 
 ## Requirements
 
-Python 3 (standard library only) and `ps`. Tested on macOS; Linux is expected to work and is run in
-CI. Windows is not supported.
+Python 3 (standard library only) and, on macOS and Linux, `ps`. Tested on macOS; Linux is run in CI.
+
+**Windows is experimental since 0.3.0 and has not yet been tried by a person** (CI runs the process
+backend's tests only). It needs Git for Windows, because Claude Code runs hooks in Git Bash, and
+Python 3 that Git Bash runs as `python3`: check `python3 --version` there. If that opens the
+Microsoft Store or is not found, install Python so that `python3` resolves. The rename hook does not
+signal a session there (close the old tab yourself). WSL works as Linux.
+
+**The Claude desktop app**: plugins work there. Its messages say to start a new session in the same
+folder and type `/migrate <name>` (there is no `/clear` to count on), and a session in a worktree
+(`<project>/.claude/worktrees/<name>`, the "Worktree" option) shares the project's handovers and
+configuration. Not yet tried by a person either.
+
+**Feedback.** On Windows or in the desktop app, run `/session-crew:doctor` and open an issue at
+https://github.com/debug922/session-crew/issues with its output (it prints no prompt and no token).
 
 ## Tests
 

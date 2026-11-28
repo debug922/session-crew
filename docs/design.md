@@ -62,6 +62,31 @@ The same `SKILL.md` files serve GitHub Copilot in VS Code (section 9).
    log). Measured: a VS Code restart for an update left four such files from tabs open for 17 to
    21 days, with a retention of 14. The real transcripts were intact. Hence the note on retention
    in the README: keep `cleanupPeriodDays` longer than a tab stays open.
+10. **Windows** (read from Claude Code 2.1.319's binary and docs, not yet seen on a machine):
+    - Python's `os.kill(pid, sig)` there is TerminateProcess for any `sig` but `CTRL_C_EVENT` and
+      `CTRL_BREAK_EVENT`, and `signal.CTRL_C_EVENT` is 0: `os.kill(pid, 0)` sends Ctrl+C or kills.
+      There is no `ps`. So the registry's process probes go through kernel32 (`scripts/winproc.py`:
+      OpenProcess and GetExitCodeProcess, a Toolhelp snapshot for the parent, GetProcessTimes), and
+      the rename hook signals nothing.
+    - The registry file there has `procStartFt` instead of `procStart` (minified source:
+      `{procStart: void 0, procStartFt: e}` on Windows). Its encoding is not observed; the code
+      takes it as the decimal FILETIME of the process creation (100 ns ticks since 1601-01-01 UTC)
+      or the same instant in nanoseconds since the Unix epoch, and any other form is "cannot
+      verify", never a match. `crew.py doctor` prints both values on a mismatch.
+    - Hooks run in Git Bash, or in PowerShell without it; without Git Bash a PreToolUse hook that
+      exits other than 0 or 2 blocks the tool. `python3 -I` ignores `PYTHONUTF8` and the text
+      default is the locale's (cp1252), so the entry point reconfigures its streams to UTF-8 and
+      every child's output is read as UTF-8 (the door reads commit messages through git).
+    - The guard compares paths by ntpath rules there: a Git Bash word `/c/Users/x` is `C:\Users\x`,
+      both separators are one, case does not matter (`scripts/ospath.py`).
+11. **The desktop app** (Code tab): plugins and skills work; a session is renamed from the title
+    bar. The registry's `entrypoint` is `claude-desktop` or `claude-desktop-3p` (`cli` and
+    `claude-vscode` elsewhere); whether `/clear` exists there is not documented, so for those
+    sessions the messages say a new session in the same folder and `/migrate <name>`.
+12. **Worktrees**: with "Worktree" on, or the CLI's `--worktree`, a session runs in
+    `<project-root>/.claude/worktrees/<name>`. The project (handoffs under `~/.session-crew/<slug>/`,
+    `project.json`, the door's project) is the root's; the transcripts stay under Claude Code's slug
+    of the real folder.
 
 ## 3. The flow
 
@@ -163,8 +188,9 @@ guard: it is shown to the maintainer before install, with its tests. It acts onl
 2. a pending handoff exists for this folder and `<name>`;
 3. this session is not already called `<name>`.
 
-Then it looks for the holder: a registry file with `name == <name>`, the same `cwd`, a pid alive and
-other than its own session's.
+Then it looks for the holder: a registry file with `name == <name>`, the same project (the same
+`cwd`, or one of its worktrees), a pid alive and other than its own session's. On Windows any
+holder gets the "still open, close it yourself" context and no signal (fact 10).
 - No holder: output `sessionTitle: <name>`.
 - Holder `idle`: SIGTERM, wait up to 5 s for the pid to go; gone, output `sessionTitle`; still
   there, no title and a context line saying so.
@@ -191,6 +217,10 @@ closed.
   200 MB: the last compaction summary and the `user` and `assistant` text after it (text parts
   only, each cut at 2000 characters, 40 KB in all).
 - `size [path]`: a transcript's size and what the size hook would say.
+- `doctor [--cwd DIR]`: read-only; the platform, Python, the process probes run on this very
+  process, the caller found by ancestry (name, entrypoint, kind, pidDomain, which start token it
+  has, whether it matched, both values on a mismatch), the project and transcript slugs. For a
+  tester to paste back.
 
 SessionStart (`hook start`), sources `startup` and `clear`: a pending handoff for this session's
 name, or for this folder when the session has none, gives the session a context line and the
