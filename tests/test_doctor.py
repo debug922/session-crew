@@ -12,11 +12,12 @@ import registry
 from test_registry_windows import FT, FakeBackend
 
 SECRET = "/tmp/secret.sock"
+SID = "sid-7f3a9c0e-never-printed"
 
 
 class Doctor(CrewCase):
     def entry(self, pid, **extra):
-        data = {"pid": pid, "sessionId": "s1", "cwd": CWD, "name": "alpha", "status": "idle",
+        data = {"pid": pid, "sessionId": SID, "cwd": CWD, "name": "alpha", "status": "idle",
                 "entrypoint": "claude-vscode", "kind": "interactive", "pidDomain": "host",
                 "messagingSocketPath": SECRET, "prompt": "TOP SECRET PROMPT", "updatedAt": 0}
         data.update(extra)
@@ -35,7 +36,7 @@ class Doctor(CrewCase):
         self.assertIn("pidDomain: host", raw)
         self.assertIn("matched: True", raw)
         self.assertIn("token fields: procStart", raw)
-        for hidden in (SECRET, "TOP SECRET", "messagingSocketPath", "registry value", "sessionId", "s1"):
+        for hidden in (SECRET, "TOP SECRET", "messagingSocketPath", "registry value", "sessionId", SID):
             self.assertNotIn(hidden, raw)
 
     def test_a_mismatch_prints_both_values(self):
