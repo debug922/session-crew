@@ -15,13 +15,16 @@ WAIT_S = 5.0
 PROMPT_RE = re.compile(r"/(?:session-crew:)?migrate (%s)" % config.NAME_RE.pattern)
 
 
-def _output(title=None, context=None):
+def _output(title=None, context=None, message=None):
     inner = {"hookEventName": "UserPromptSubmit"}
     if title:
         inner["sessionTitle"] = title
     if context:
         inner["additionalContext"] = context
-    print(json.dumps({"hookSpecificOutput": inner}))
+    out = {"hookSpecificOutput": inner}
+    if message:
+        out["systemMessage"] = message
+    print(json.dumps(out))
 
 
 def _stop_all(pids):
@@ -50,6 +53,12 @@ def hook(event):
     if handoff.latest_pending(ident.cwd, name) is None:
         return 0
     found = registry.holders(name, ident.cwd, ident.session_id, ident.pid)
+    if found and registry.WINDOWS:
+        # SIGTERM is TerminateProcess there: the session would die without writing its title.
+        lang = config.load_project(ident.cwd)["lang"]
+        _output(context=messages.ctx("windows_open", name=name, pid=found[0]["pid"]),
+                message=messages.user(lang, "windows_open", name=name, pid=found[0]["pid"]))
+        return 0
     for holder in found:
         if not holder["verified"]:
             _output(context=messages.ctx("unverified", name=name, pid=holder["pid"]))

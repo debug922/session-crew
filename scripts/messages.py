@@ -9,6 +9,8 @@ USER = {
         "waiting": "Passaggio in attesa per {name}: scrivi {cmd}.",
         "mode": "Questa sessione è in modalità {mode}: di notte ogni richiesta di permesso la "
                 "ferma fino al mattino. Passa alla modalità auto prima di andare.",
+        "windows_open": "La sessione {name} (pid {pid}) è ancora aperta e su Windows non si può "
+                        "chiudere da qui: chiudila tu, poi scrivi di nuovo /migrate {name}.",
     },
     "en": {
         "pending": "Handoff ready: type /clear and then /migrate.",
@@ -18,6 +20,8 @@ USER = {
         "waiting": "Handoff waiting for {name}: type {cmd}.",
         "mode": "This session is in {mode} mode: at night every permission request stops it until "
                 "the morning. Switch to auto mode before you go.",
+        "windows_open": "The session {name} (pid {pid}) is still open and cannot be closed from "
+                        "here on Windows: close it yourself, then type /migrate {name} again.",
     },
 }
 
@@ -36,6 +40,9 @@ CTX = {
             "/migrate {name} again.",
     "pending": "A handoff for this session is already written; the maintainer will /clear and "
                "/migrate. Finish the turn and start no new item.",
+    "windows_open": "The session called {name} (pid {pid}) is still open. On Windows the hook "
+                    "cannot stop it without killing it, so the name was not moved to this one. "
+                    "The maintainer closes it, then types /migrate {name} again.",
     "unverified": "The session called {name} (pid {pid}) could not be verified as still running "
                   "(its registry file has no procStart), so the name was not moved to this one. "
                   "The maintainer closes it, then types /migrate {name} again.",

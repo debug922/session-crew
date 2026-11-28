@@ -104,3 +104,49 @@ class RenameHook(CrewCase):
     def test_own_session_is_never_the_holder(self):
         self.session(os.getpid(), "me", "kcalloc")  # same sessionId as the event
         self.assertEqual(registry.holders("kcalloc", CWD, "me"), [])
+
+
+class RenameOnWindows(CrewCase):
+    """There SIGTERM is TerminateProcess: the hook never signals, it asks for the old tab closed."""
+    def setUp(self):
+        super().setUp()
+        self.project(lang="en")
+        self.session(100, "me", "newtab")
+        self.session(os.getpid() + 1, "old", "kcalloc", "idle", started=None)
+        self.pending("kcalloc")
+        self.event = {"session_id": "me", "cwd": CWD, "prompt": "/migrate kcalloc"}
+
+    @staticmethod
+    def no_pids(pids):
+        assert not pids, "nothing may be stopped on Windows"
+        return []
+
+    def run_hook(self, holders):
+        with unittest.mock.patch("registry.WINDOWS", True), \
+                unittest.mock.patch("registry.pid_alive", return_value=True), \
+                unittest.mock.patch("registry.holders", return_value=holders), \
+                unittest.mock.patch("os.kill", side_effect=AssertionError("os.kill")), \
+                unittest.mock.patch("rename._stop_all", side_effect=self.no_pids):
+            rc, out, _ = self.call(rename.hook, self.event)
+        self.assertEqual(rc, 0)
+        return out
+
+    def test_a_holder_is_never_signalled_and_the_maintainer_is_told(self):
+        holder = {"pid": 4242, "name": "kcalloc", "status": "idle", "verified": True}
+        out = self.run_hook([holder])
+        self.assertNotIn("sessionTitle", out["hookSpecificOutput"])
+        context = out["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("kcalloc", context)
+        self.assertIn("4242", context)
+        self.assertIn("/migrate kcalloc", context)
+        self.assertIn("4242", out["systemMessage"])
+
+    def test_the_message_follows_the_project_language(self):
+        self.project(lang="it")
+        holder = {"pid": 4242, "name": "kcalloc", "status": "busy", "verified": False}
+        out = self.run_hook([holder])
+        self.assertIn("chiudila", out["systemMessage"])
+
+    def test_without_a_holder_the_title_is_given_as_today(self):
+        out = self.run_hook([])
+        self.assertEqual(out["hookSpecificOutput"]["sessionTitle"], "kcalloc")
