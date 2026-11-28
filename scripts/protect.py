@@ -4,6 +4,7 @@ import os
 import re
 
 import config
+import ospath
 import writes
 from verdict import Verdict
 
@@ -13,11 +14,13 @@ REMOVERS = {"mv", "rm", "ln", "rmdir", "unlink", "shred"}
 
 def expand(word, cwd):
     """A word as a path, ~ and the known variables put in, .. resolved, no symlink followed."""
-    home = os.path.expanduser("~")
+    home = ospath.expanduser("~")
     for var, value in (("HOME", home), ("CLAUDE_CONFIG_DIR", config.claude_dir()),
                        ("SESSION_CREW_HOME", config.home())):
         word = word.replace("${%s}" % var, value).replace("$" + var, value)
-    word = os.path.expanduser(word)
+    word = ospath.expanduser(word)
+    if ospath.windows():
+        return ospath.normpath(ospath.join(cwd, word))
     return os.path.normpath(word if os.path.isabs(word) else os.path.join(cwd, word))
 
 
@@ -26,30 +29,30 @@ def spellings(path):
 
 
 def under(path, folder):
-    return path == folder or path.startswith(folder + os.sep)
+    return ospath.under(path, folder)
 
 
 def sessions_dirs():
-    return {os.path.normpath(os.path.join(d, "sessions"))
+    return {ospath.normpath(ospath.join(d, "sessions"))
             for d in (config.claude_dir(), os.path.realpath(config.claude_dir()))}
 
 
 def claude_dirs():
-    return {os.path.normpath(config.claude_dir()), os.path.realpath(config.claude_dir())}
+    return {ospath.normpath(config.claude_dir()), os.path.realpath(config.claude_dir())}
 
 
 def crew_homes():
-    return {os.path.normpath(config.home()), os.path.realpath(config.home())}
+    return {ospath.normpath(config.home()), os.path.realpath(config.home())}
 
 
 def in_sessions(path):
     return any(under(p, d) for p in spellings(path) for d in sessions_dirs()) \
-        or ".claude/sessions" in path + "/"
+        or ospath.has_literal(path, ".claude/sessions")
 
 
 def in_crew_home(path):
     return any(under(p, h) for p in spellings(path) for h in crew_homes()) \
-        or ".session-crew" in path.split(os.sep)
+        or ".session-crew" in ospath.parts(path)
 
 
 def hits(toks, cwd, direct, indirect):
@@ -95,7 +98,7 @@ def exempt_for_tools(path):
     folders <slug>/<name>/*.md."""
     for h in sorted(crew_homes(), key=len, reverse=True):
         if under(path, h):
-            rel = os.path.relpath(path, h).split(os.sep)
+            rel = ospath.below(path, h)
             return (len(rel) >= 3 and rel[1] == "drafts") or (len(rel) == 3 and rel[2].endswith(".md"))
     return False
 

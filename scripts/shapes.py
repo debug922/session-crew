@@ -11,6 +11,7 @@ import os
 import re
 import shlex
 
+import ospath
 from shellwords import SHELLS, _has_c, tokens
 
 SAFE = re.compile(r"[\w./~+@%:-]+")
@@ -113,7 +114,7 @@ def classify(cmd, paths):
 
 
 def _under(path, folders):
-    return any(path == d or path.startswith(d + os.sep) for d in folders)
+    return any(ospath.under(path, d) for d in folders)
 
 
 def names_plugin(toks, cwd, folders):
@@ -127,11 +128,11 @@ def names_plugin(toks, cwd, folders):
         except OSError:
             pass
     for t in toks:
-        if any(d in t for d in folders):
+        if any(ospath.mentions(t, d) for d in folders):
             return True
         if t.startswith("-") or set(t) <= set(";&|()"):
             continue
-        full = os.path.normpath(os.path.join(cwd, os.path.expanduser(t)))
+        full = ospath.normpath(ospath.join(cwd, ospath.expanduser(t)))
         if _under(full, folders) or _under(os.path.realpath(full), folders):
             return True
         if any(c in t for c in "*?[") and any(fnmatch.fnmatchcase(c, full) for c in cands):
