@@ -133,6 +133,12 @@ def start_matches(entry, pid):
     return " ".join(str(token).split()) == proc_start(pid)
 
 
+def same_project(a, b):
+    """True when two session folders are one project's (a worktree is its root's)."""
+    return a == b or (isinstance(a, str) and isinstance(b, str)
+                      and config.project_root(a) == config.project_root(b))
+
+
 def holders(name, cwd, own_session_id=None, own_pid=None):
     """Live sessions in this folder called `name`, other than the caller's own.
 
@@ -145,7 +151,7 @@ def holders(name, cwd, own_session_id=None, own_pid=None):
         pid = e.get("pid")
         if type(pid) is not int or pid <= 1:
             continue
-        if e.get("name") != name or e.get("cwd") != cwd:
+        if e.get("name") != name or not same_project(e.get("cwd"), cwd):
             continue
         if own_session_id and e.get("sessionId") == own_session_id:
             continue

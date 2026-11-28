@@ -43,8 +43,23 @@ def transcript_path(cwd, session_id):
     return os.path.join(transcript_dirs(cwd)[0] if transcript_dirs(cwd) else "", session_id + ".jsonl")
 
 
+# `<root>/.claude/worktrees/<name>[/...]`: where the desktop app's Worktree option and the CLI's
+# --worktree put a session. The first separator found decides how the root is spelled.
+WORKTREE = re.compile(r"(.*?)[\\/]\.claude[\\/]worktrees[\\/][^\\/]+(?:[\\/].*)?")
+
+
+def project_root(cwd):
+    """The folder a project is known by: the root for a cwd inside one of its worktrees, else the
+    cwd itself. Handoffs and project.json belong to the project, so every worktree session shares
+    them; the transcripts do not (Claude Code slugs the real cwd, see `transcript_dirs`)."""
+    m = WORKTREE.fullmatch(cwd or "")
+    if not m:
+        return cwd
+    return m.group(1) or cwd[0]
+
+
 def project_dir(cwd):
-    return os.path.join(home(), slug(cwd))
+    return os.path.join(home(), slug(project_root(cwd)))
 
 
 def project_file(cwd):
@@ -54,7 +69,7 @@ def project_file(cwd):
 def locate(cwd):
     """The folder (cwd or its nearest ancestor) that has a project.json, or None. A session often
     works in a subfolder of the one it was opened from; the project is the folder that has a file."""
-    path = os.path.abspath(cwd or "")
+    path = os.path.abspath(project_root(cwd) or "")
     while True:
         if os.path.isfile(project_file(path)):
             return path
