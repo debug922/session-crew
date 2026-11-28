@@ -5,6 +5,12 @@ import os
 import subprocess
 
 import config
+import winproc
+
+# Tests patch it: on Windows there is no `ps`, and os.kill would signal or kill (see winproc).
+WINDOWS = os.name == "nt"
+# FILETIME ticks (100 ns, from 1601) between 1601-01-01 and the Unix epoch.
+FILETIME_UNIX_EPOCH = 116444736000000000
 
 
 def sessions_dir():
@@ -27,6 +33,8 @@ def read_all():
 
 
 def pid_alive(pid):
+    if WINDOWS:
+        return winproc.alive(pid)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -56,6 +64,8 @@ def find_by_session_id(session_id):
 
 
 def parent_pid(pid):
+    if WINDOWS:
+        return winproc.parent(pid)
     try:
         out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)], capture_output=True,
                              text=True, encoding="utf-8", errors="replace",
@@ -73,8 +83,7 @@ def find_by_ancestry():
     pid, seen = os.getpid(), set()
     while pid > 1 and pid not in seen:
         entry = by_pid.get(pid)
-        if entry is not None and entry.get("procStart") \
-                and " ".join(str(entry["procStart"]).split()) == proc_start(pid):
+        if entry is not None and start_token(entry) and start_matches(entry, pid):
             return entry
         seen.add(pid)
         pid = parent_pid(pid)
@@ -82,7 +91,11 @@ def find_by_ancestry():
 
 
 def proc_start(pid):
-    """The process start time in UTC, whitespace-normalised (`ps -o lstart=`), or None."""
+    """The process start time in UTC, whitespace-normalised (`ps -o lstart=`), or None. On Windows
+    the creation FILETIME as a decimal string (no `ps` there)."""
+    if WINDOWS:
+        ft = winproc.creation_filetime(pid)
+        return None if ft is None else str(ft)
     try:
         out = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True,
                              text=True, encoding="utf-8", errors="replace", timeout=3,
@@ -92,11 +105,39 @@ def proc_start(pid):
     return " ".join(out.split()) or None
 
 
+def start_token(entry):
+    """What the registry file says about when its process started: `procStart` (ps lstart) on
+    POSIX, `procStartFt` on Windows. None when the file has none."""
+    return entry.get("procStartFt" if WINDOWS else "procStart") or None
+
+
+def filetime_matches(token, ft):
+    """True when the token names the instant `ft`: the same decimal FILETIME, or the same instant
+    as nanoseconds since the Unix epoch. Anything else cannot be verified, so it is no match."""
+    if ft is None:
+        return False
+    try:
+        value = int(str(token).strip())
+    except ValueError:
+        return False
+    return value in (ft, (ft - FILETIME_UNIX_EPOCH) * 100)
+
+
+def start_matches(entry, pid):
+    """True when the entry's start token is the one of the process now running under its pid."""
+    token = start_token(entry)
+    if not token:
+        return False
+    if WINDOWS:
+        return filetime_matches(token, winproc.creation_filetime(pid))
+    return " ".join(str(token).split()) == proc_start(pid)
+
+
 def holders(name, cwd, own_session_id=None, own_pid=None):
     """Live sessions in this folder called `name`, other than the caller's own.
 
-    Each is the registry dict plus `verified`: True when its `procStart` matches the process now
-    running under that pid, False when the file has no `procStart`. A mismatch means the pid was
+    Each is the registry dict plus `verified`: True when its start token (`procStart`, on Windows
+    `procStartFt`) matches the process now running under that pid, False when the file has none. A mismatch means the pid was
     reused and the session is gone: it is not returned.
     """
     out = []
@@ -110,9 +151,8 @@ def holders(name, cwd, own_session_id=None, own_pid=None):
             continue
         if pid == os.getpid() or pid == own_pid or not pid_alive(pid):
             continue
-        started = e.get("procStart")
-        if started:
-            if " ".join(str(started).split()) != proc_start(pid):
+        if start_token(e):
+            if not start_matches(e, pid):
                 continue
             e = dict(e, verified=True)
         else:
