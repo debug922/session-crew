@@ -63,9 +63,10 @@ def mentions(text, folder):
 
 
 def has_literal(path, literal):
-    """True when the path holds `literal` (written with `/`) as whole components."""
+    """True when the path holds `literal` (written with `/`): on POSIX anywhere in it, as before;
+    on Windows as whole components, in either separator."""
     if not windows():
-        return literal + "/" in path + "/"
+        return literal in path + "/"
     return literal.lower() + "/" in key(path).replace("\\", "/") + "/"
 
 
