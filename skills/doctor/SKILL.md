@@ -17,4 +17,6 @@ found in Claude Code's registry and whether its start token matched, and the pro
 transcript folders. It prints no prompt, no token and no socket path.
 
 Then tell the maintainer to share the whole output, for example in an issue on
-https://github.com/debug922/session-crew/issues, and nothing else: do not guess at a cause.
+https://github.com/debug922/session-crew/issues, and nothing else: do not guess at a cause. Say
+that the paths in it hold the computer's user name and the session's name, which an issue makes
+public: they may replace them with a placeholder before posting.

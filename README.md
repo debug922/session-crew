@@ -28,8 +28,11 @@ From a local clone: `/plugin marketplace add ./session-crew`, then the same `/pl
 
 **VS Code.** Type `/plugins`, open the Marketplaces tab, add `debug922/session-crew`, then Install.
 
-**The Claude desktop app** (Code tab). Click `+` next to the prompt, choose Plugins, and install
-session-crew once the marketplace `debug922/session-crew` is added there.
+**The Claude desktop app** (Code tab). Click `+` next to the prompt, then Add plugins (or Plugins,
+Browse plugins), and install session-crew. The browser lists the marketplaces you have added: add
+`debug922/session-crew` first from a terminal or VS Code, or with the shell command below. The
+terminal, VS Code and the desktop app's local sessions read the same settings, so a plugin added in
+one is there in the others.
 
 **In one command.** From Claude Code 2.1.275, `/plugin install session-crew --marketplace
 debug922/session-crew` in a prompt; from 2.1.292, `claude plugin install session-crew --marketplace
